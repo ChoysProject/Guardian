@@ -11,6 +11,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from app.config import settings
 from app.models import SessionLocal
+from app.health import run_health_checks
 from app.pipeline.reports import generate_reports
 from app.pipeline.runner import collect_and_analyze
 
@@ -38,12 +39,28 @@ def _report_job() -> None:
         db.close()
 
 
+def _health_job() -> None:
+    db = SessionLocal()
+    try:
+        run_health_checks(db)
+    except Exception:
+        logger.exception("생존 확인 실패")
+    finally:
+        db.close()
+
+
 def _register_jobs() -> None:
     hour, minute = _parse_hhmm(settings.scheduler.daily_report_time)
     scheduler.add_job(
         _collect_job,
         IntervalTrigger(seconds=max(settings.collect.interval_seconds, 15)),
         id="collect",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        _health_job,
+        IntervalTrigger(seconds=max(settings.health.interval_seconds, 30)),
+        id="health",
         replace_existing=True,
     )
     scheduler.add_job(

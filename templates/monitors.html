@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% set title = "서비스 생존 감시" %}
+{% set heading = "서비스 생존 감시" %}
+{% block actions %}
+<form method="post" action="/monitors/check-all" class="d-inline">
+  <button class="btn btn-primary btn-sm" type="submit">전체 확인</button>
+</form>
+{% endblock %}
+{% block content %}
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between gap-2">
+    <span>감시 대상 {{ monitors | length }}개{% if down_count %} · 장애 {{ down_count }}건{% endif %}</span>
+    <span class="small text-muted">
+      {{ health.interval_seconds }}초 간격 · 연속 {{ health.fail_threshold }}회 실패 시 장애 ·
+      알림 {% if channels %}{{ channels | join(", ") }}{% else %}<span class="text-danger">꺼짐</span>{% endif %}
+    </span>
+  </div>
+  <div class="card-body">
+    {% if not channels %}
+    <div class="alert alert-warning py-2 small mb-3">
+      알림 채널이 켜져 있지 않습니다. 상태 변화는 아래 기록에만 남고 폰으로는 가지 않습니다.
+      <code>config.yaml</code> 의 <code>notify</code> 를 켜주세요.
+    </div>
+    {% endif %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead class="small text-muted">
+          <tr>
+            <th>이름</th>
+            <th>상태</th>
+            <th>주소</th>
+            <th>기대 JSON</th>
+            <th>마지막 확인</th>
+            <th>사유</th>
+            <th class="text-end">조작</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in monitors %}
+          <tr{% if not item.enabled %} class="text-muted"{% endif %}>
+            <td>
+              {{ item.name }}
+              {% if not item.enabled %}<span class="badge bg-light text-muted ms-1">꺼짐</span>{% endif %}
+              {% if item.note %}<div class="small text-muted">{{ item.note }}</div>{% endif %}
+            </td>
+            <td>
+              {% if item.status == 'up' %}<span class="badge bg-success">정상</span>
+              {% elif item.status == 'down' %}<span class="badge bg-danger">장애</span>
+              {% else %}<span class="badge bg-secondary">확인 전</span>{% endif %}
+              {% if item.fail_streak %}<span class="small text-muted ms-1">실패 {{ item.fail_streak }}회</span>{% endif %}
+            </td>
+            <td class="small"><a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.url | shorten(48) }}</a></td>
+            <td class="small text-muted">{{ item.expect_json if item.expect_json != '{}' else '-' }}</td>
+            <td class="small">{{ item.last_checked_at | ago }}</td>
+            <td class="small text-muted">{{ item.last_error | shorten(40) if item.last_error else '-' }}</td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="/monitors/{{ item.id }}/check" class="d-inline">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">확인</button>
+              </form>
+              <form method="post" action="/monitors/{{ item.id }}/toggle" class="d-inline">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">{{ '끄기' if item.enabled else '켜기' }}</button>
+              </form>
+              <form method="post" action="/monitors/{{ item.id }}/delete" class="d-inline" data-confirm="{{ item.name }} 감시를 지울까요?">
+                <button class="btn btn-sm btn-outline-danger" type="submit">삭제</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-muted small">감시 대상이 없습니다. 아래에서 추가하세요.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">감시 대상 추가</div>
+  <div class="card-body">
+    <form method="post" action="/monitors" class="row gx-3 gy-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small" for="monitorName">이름</label>
+        <input class="form-control" id="monitorName" name="name" placeholder="moa-server" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small" for="monitorUrl">주소</label>
+        <input class="form-control" id="monitorUrl" name="url" placeholder="https://moa-api.example.com/health" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small" for="monitorExpect">기대 JSON</label>
+        <input class="form-control" id="monitorExpect" name="expect_json" placeholder='{"mongo": true}'>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small" for="monitorNote">메모</label>
+        <input class="form-control" id="monitorNote" name="note">
+      </div>
+      <div class="col-md-1">
+        <button class="btn btn-primary w-100" type="submit">추가</button>
+      </div>
+      <div class="col-12">
+        <div class="form-text">
+          HTTP 200 이면 정상입니다. 기대 JSON 을 넣으면 응답 본문의 그 값까지 맞아야 정상으로 봅니다.
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">최근 장애·복구 기록</div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead class="small text-muted">
+          <tr><th>시각</th><th>대상</th><th>상태</th><th>사유</th></tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+          <tr>
+            <td class="small">{{ event.occurred_at | ts }}</td>
+            <td>{{ monitor_names.get(event.monitor_id, event.monitor_id) }}</td>
+            <td>
+              {% if event.status == 'up' %}<span class="badge bg-success">복구</span>
+              {% else %}<span class="badge bg-danger">장애</span>{% endif %}
+            </td>
+            <td class="small text-muted">{{ event.detail }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-muted small">아직 기록이 없습니다. 상태가 바뀔 때만 한 줄 남습니다.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

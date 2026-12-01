@@ -57,6 +57,30 @@ class DifySettings(BaseModel):
     input_key: str = "findings_json"
 
 
+class ExpoSettings(BaseModel):
+    enabled: bool = False
+    tokens: list[str] = Field(default_factory=list)
+    channel_id: str = "notice"
+
+
+class WebhookSettings(BaseModel):
+    enabled: bool = False
+    url: str = ""
+
+
+class NotifySettings(BaseModel):
+    timeout_seconds: int = 10
+    expo: ExpoSettings = Field(default_factory=ExpoSettings)
+    webhook: WebhookSettings = Field(default_factory=WebhookSettings)
+
+
+class HealthSettings(BaseModel):
+    enabled: bool = True
+    interval_seconds: int = 300
+    timeout_seconds: int = 5
+    fail_threshold: int = 2
+
+
 class SchedulerSettings(BaseModel):
     daily_report_time: str = "18:00"
 
@@ -76,6 +100,8 @@ class Settings(BaseModel):
     collect: CollectSettings = Field(default_factory=CollectSettings)
     openai: OpenAISettings = Field(default_factory=OpenAISettings)
     dify: DifySettings = Field(default_factory=DifySettings)
+    health: HealthSettings = Field(default_factory=HealthSettings)
+    notify: NotifySettings = Field(default_factory=NotifySettings)
     scheduler: SchedulerSettings = Field(default_factory=SchedulerSettings)
     plugins: PluginSettings = Field(default_factory=PluginSettings)
     retention: RetentionSettings = Field(default_factory=RetentionSettings)

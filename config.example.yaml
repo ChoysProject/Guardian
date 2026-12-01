@@ -42,6 +42,24 @@ dify:
   timeout_seconds: 30
   input_key: findings_json
 
+# 서비스 생존 감시 — 감시 주소는 화면(DB)에서 등록합니다. 여기는 주기만.
+health:
+  enabled: true
+  interval_seconds: 300        # 확인 주기
+  timeout_seconds: 5           # 운영 서버에 부담 없게 짧게
+  fail_threshold: 2            # 연속 N번 실패해야 DOWN (재부팅·순간 끊김 무시)
+
+# 알림 — 상태가 바뀔 때만 1번 보냅니다. 토큰 같은 개인 값은 이 파일에만 둡니다.
+notify:
+  timeout_seconds: 10
+  expo:
+    enabled: false
+    channel_id: notice
+    tokens: []                 # ["ExponentPushToken[xxxx]"]
+  webhook:
+    enabled: false
+    url: ""
+
 scheduler:
   daily_report_time: "18:00"    # HH:MM, app.timezone 기준
 

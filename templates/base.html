@@ -45,6 +45,10 @@
                 <a class="nav-link {% if request.url.path.startswith('/servers/logs') %}active{% endif %}" href="/servers/logs">로그 수집 대상 서버</a>
               </nav>
             </div>
+            <a class="nav-link {% if request.url.path.startswith('/monitors') %}active{% endif %}" href="/monitors">
+              <div class="nav-link-icon"><i data-feather="heart"></i></div>
+              서비스 생존 감시
+            </a>
             <a class="nav-link {% if request.url.path.startswith('/findings') %}active{% endif %}" href="/findings">
               <div class="nav-link-icon"><i data-feather="alert-triangle"></i></div>
               징후

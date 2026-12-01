@@ -123,6 +123,39 @@ class CollectRun(Base):
     error: Mapped[str] = mapped_column(Text, default="")
 
 
+class Monitor(Base):
+    """생존 감시 대상 한 줄. 개인 토큰은 config, 감시 주소는 여기(운영 데이터)."""
+
+    __tablename__ = "monitors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    url: Mapped[str] = mapped_column(String(512), default="")
+    expect_json: Mapped[str] = mapped_column(Text, default="{}")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String(16), default="unknown", index=True)
+    fail_streak: Mapped[int] = mapped_column(Integer, default=0)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_changed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_status_code: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str] = mapped_column(Text, default="")
+    last_notified: Mapped[str] = mapped_column(Text, default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class MonitorEvent(Base):
+    """상태가 바뀐 순간만 남긴다. 매 확인을 적으면 쓸데없이 커진다."""
+
+    __tablename__ = "monitor_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    monitor_id: Mapped[int] = mapped_column(Integer, index=True)
+    status: Mapped[str] = mapped_column(String(16), default="down")
+    occurred_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    detail: Mapped[str] = mapped_column(Text, default="")
+
+
 def _sqlite_connect_args(url: str) -> dict:
     if url.startswith("sqlite"):
         return {"check_same_thread": False, "timeout": 30}
