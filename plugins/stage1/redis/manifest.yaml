@@ -12,12 +12,15 @@ rules:
   - pattern: "OOM command not allowed|maxmemory"
     severity: error
     signature: redis.oom
+    solution: maxmemory 에 닿아 쓰기가 거부됩니다. 큰 키를 찾아 정리하고, maxmemory-policy 가 noeviction 이면 용도에 맞는 정책으로 바꿉니다.
     min_count: 1
   - pattern: "MISCONF|Redis is configured to save RDB"
     severity: error
     signature: redis.misconf
+    solution: RDB 저장에 실패해 쓰기가 막혔습니다. 디스크 여유와 dir 권한을 확인합니다. 영속성이 필요 없으면 save 설정을 끕니다.
     min_count: 1
   - pattern: "Connection with replica .* lost|MASTER down"
     severity: error
     signature: redis.replication
+    solution: 복제가 끊겼습니다. 네트워크와 복제 지연을 보고, repl-backlog-size 가 작아 전체 동기화가 반복되는지 확인합니다.
     min_count: 1

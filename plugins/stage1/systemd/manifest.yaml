@@ -12,12 +12,15 @@ rules:
   - pattern: "Failed to start|Unit .* failed|status=1/FAILURE"
     severity: error
     signature: systemd.unit_failed
+    solution: 유닛이 기동에 실패했습니다. journalctl -u 유닛이름 으로 직전 로그를 보고, ExecStart 경로와 권한을 확인합니다.
     min_count: 1
   - pattern: "Watchdog timeout|main process exited"
     severity: error
     signature: systemd.watchdog
+    solution: 프로세스가 응답을 멈췄거나 종료됐습니다. 종료 코드와 직전 로그를 보고, Restart 정책이 적절한지 확인합니다.
     min_count: 1
   - pattern: "coredump|segfault at"
     severity: error
     signature: systemd.coredump
+    solution: 프로세스가 비정상 종료했습니다. coredumpctl 로 스택을 보고, dmesg 에서 OOM 여부를 함께 확인합니다.
     min_count: 1

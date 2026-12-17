@@ -12,20 +12,25 @@ rules:
   - pattern: "java\\.lang\\.OutOfMemoryError|Java heap space|GC overhead"
     severity: error
     signature: java.oom
+    solution: 힙이 모자랍니다. -XX:+HeapDumpOnOutOfMemoryError 로 덤프를 받아 무엇이 쌓였는지 보고, 누수가 아니면 -Xmx 를 올립니다.
     min_count: 1
   - pattern: "java\\.lang\\.NullPointerException"
     severity: error
     signature: java.npe
+    solution: 스택트레이스 첫 줄의 클래스와 라인을 찾아 널이 들어온 경로를 고칩니다. 외부 입력이 원인이면 호출부에서 막습니다.
     min_count: 1
   - pattern: "java\\.lang\\.(StackOverflowError|ClassNotFoundException|NoClassDefFoundError|IllegalStateException|IllegalArgumentException)"
     severity: error
     signature: java.runtime
+    solution: 예외 종류에 따라 다릅니다. ClassNotFound·NoClassDefFound 는 의존성과 클래스패스를, IllegalState·IllegalArgument 는 호출 순서와 입력값을 확인합니다.
     min_count: 1
   - pattern: "Exception in thread|Uncaught exception|Unhandled exception"
     severity: error
     signature: java.uncaught
+    solution: 스레드에서 예외가 그대로 터졌습니다. 해당 작업을 try/catch 로 감싸고, 재시도와 종료 중 무엇이 맞는지 정합니다.
     min_count: 1
   - pattern: "Too many open files"
     severity: error
     signature: java.open_files
+    solution: 파일 디스크립터가 한계입니다. lsof 로 무엇이 안 닫히는지 보고, 누수가 아니면 ulimit -n 을 올립니다.
     min_count: 1

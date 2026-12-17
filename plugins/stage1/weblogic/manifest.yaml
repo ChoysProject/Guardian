@@ -12,12 +12,15 @@ rules:
   - pattern: "BEA-\\d+|WL-\\d+"
     severity: error
     signature: weblogic.error_code
+    solution: BEA/WL 코드를 오라클 문서에서 찾아 의미를 확인합니다. 번호마다 조치가 다르므로 먼저 코드를 특정합니다.
     min_count: 1
   - pattern: "Failed to start|server failed to boot"
     severity: error
     signature: weblogic.boot_failed
+    solution: 서버가 기동하지 못했습니다. AdminServer 로그와 boot.properties, 도메인 설정의 포트 충돌을 확인합니다.
     min_count: 1
   - pattern: "JDBC|connection pool .* exhausted"
     severity: error
     signature: weblogic.jdbc
+    solution: 데이터 소스 문제입니다. 콘솔에서 연결 테스트를 하고, 풀이 고갈이면 느린 쿼리부터 보고 풀 크기는 그 다음에 올립니다.
     min_count: 1

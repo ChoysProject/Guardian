@@ -12,12 +12,15 @@ rules:
   - pattern: "AH\\d{5}|MaxRequestWorkers"
     severity: error
     signature: apache.limit
+    solution: AH 코드를 로그에서 찾아 어느 모듈 문제인지 보고, MaxRequestWorkers 가 한계면 동시 요청 수를 확인한 뒤 워커 수나 MPM 설정을 올립니다.
     min_count: 1
   - pattern: "segmentation fault|child pid .* exit signal"
     severity: error
     signature: apache.child_crash
+    solution: 자식 프로세스가 죽었습니다. coredump 와 dmesg 로 OOM 여부를 보고, 최근 올린 모듈이나 PHP 확장을 되돌려 봅니다.
     min_count: 1
   - pattern: "server reached MaxClients|too many connections"
     severity: warn
     signature: apache.max_clients
+    solution: 동시 접속이 한계에 닿았습니다. KeepAliveTimeout 을 줄이고 ServerLimit·MaxRequestWorkers 를 메모리 여유만큼 올립니다.
     min_count: 1

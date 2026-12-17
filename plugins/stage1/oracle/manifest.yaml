@@ -12,12 +12,15 @@ rules:
   - pattern: "ORA-\\d{4,5}"
     severity: error
     signature: oracle.ora_code
+    solution: ORA 번호를 oerr 이나 문서에서 찾아 의미를 확인합니다. 번호마다 조치가 다르므로 먼저 코드를 특정합니다.
     min_count: 1
   - pattern: "TNS-|listener (refused|does not)"
     severity: error
     signature: oracle.listener
+    solution: 리스너 문제입니다. lsnrctl status 로 서비스 등록 상태를 보고, tnsnames.ora 의 호스트·포트와 방화벽을 확인합니다.
     min_count: 1
   - pattern: "archive .* stuck|ORA-00257"
     severity: error
     signature: oracle.archive
+    solution: 아카이브 영역이 가득 차 DB 가 멈췄습니다. 오래된 아카이브 로그를 백업 후 지우고, db_recovery_file_dest_size 를 확인합니다.
     min_count: 1

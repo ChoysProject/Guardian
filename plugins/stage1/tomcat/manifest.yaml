@@ -12,16 +12,20 @@ rules:
   - pattern: "OutOfMemoryError|Java heap space|GC overhead"
     severity: error
     signature: tomcat.oom
+    solution: 힙이 모자랍니다. 힙 덤프로 세션이나 캐시가 쌓였는지 보고, 누수가 아니면 CATALINA_OPTS 의 -Xmx 를 올립니다.
     min_count: 1
   - pattern: "SEVERE|Catalina\\.startup\\.ContextConfig"
     severity: error
     signature: tomcat.severe
+    solution: 심각 오류가 반복됩니다. ContextConfig 면 web.xml 과 애노테이션 스캔을, 그 외에는 바로 아래 스택트레이스를 봅니다.
     min_count: 2
   - pattern: "ProtocolHandler .* failed|Connector .* failed"
     severity: error
     signature: tomcat.connector
+    solution: 커넥터가 뜨지 못했습니다. ss -ltnp 로 포트 충돌을 보고, server.xml 의 SSL 인증서 경로를 확인합니다.
     min_count: 1
   - pattern: "Session .* expired|unable to compile class"
     severity: warn
     signature: tomcat.session
+    solution: 세션 만료나 JSP 컴파일 실패입니다. 컴파일 오류면 work 디렉터리를 지우고 다시 띄워 봅니다.
     min_count: 2
