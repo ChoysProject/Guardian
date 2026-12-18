@@ -12,16 +12,20 @@ rules:
   - pattern: "JEUS[-_ ]?\\d+|\\[JEUS\\]"
     severity: error
     signature: jeus.error_code
+    solution: JEUS 오류 코드를 Tmax 문서에서 찾아 의미를 확인합니다. 기동 단계 코드면 domain.xml 설정부터 봅니다.
     min_count: 1
   - pattern: "deploy(ment)? failed|애플리케이션 배포 실패"
     severity: error
     signature: jeus.deploy_failed
+    solution: 배포가 실패했습니다. 애플리케이션 로그에서 원인 예외를 찾고, 서비스가 급하면 이전 버전으로 되돌린 뒤 다시 배포합니다.
     min_count: 1
   - pattern: "license|라이선스"
     severity: error
     signature: jeus.license
+    solution: 라이선스 문제입니다. 만료일과 호스트명·MAC 이 라이선스와 맞는지 확인하고, 필요하면 Tmax 에 재발급을 요청합니다.
     min_count: 1
   - pattern: "OutOfMemoryError|heap space"
     severity: error
     signature: jeus.oom
+    solution: 힙이 모자랍니다. JEUS 노드의 JVM 옵션에서 -Xmx 를 확인하고, 늘리기 전에 힙 덤프로 누수부터 봅니다.
     min_count: 1

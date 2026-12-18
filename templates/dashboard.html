@@ -20,6 +20,28 @@
 {% endblock %}
 {% block content_wrap_class %}mt-n10{% endblock %}
 {% block content %}
+{% if monitors %}
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between gap-2">
+    <span>서비스 생존</span>
+    <span class="tag {{ 'danger' if counts.monitors_down else 'ok' }}">
+      {% if counts.monitors_down %}장애 {{ counts.monitors_down }}건{% else %}모두 정상{% endif %}
+    </span>
+  </div>
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-3">
+      {% for item in monitors %}
+      <a class="text-decoration-none" href="/monitors">
+        <span class="badge {{ 'bg-danger' if item.status == 'down' else ('bg-success' if item.status == 'up' else 'bg-secondary') }}">
+          {{ item.name }}
+        </span>
+        <span class="small text-muted ms-1">{{ item.last_checked_at | ago }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
 <div class="card mb-4 overview-card {{ overview.level or '' }}">
   <div class="card-header d-flex align-items-center justify-content-between gap-2">
     <span>전체 현황</span>

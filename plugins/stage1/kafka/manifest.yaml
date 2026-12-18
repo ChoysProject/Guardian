@@ -12,16 +12,20 @@ rules:
   - pattern: "UnderReplicatedPartitions|under-replicated"
     severity: error
     signature: kafka.under_replicated
+    solution: 복제가 따라오지 못합니다. 죽은 브로커가 있는지 보고, 살아 있으면 네트워크·디스크 지연과 replica.lag.time.max.ms 를 확인합니다.
     min_count: 1
   - pattern: "NotLeaderOrFollower|NOT_LEADER_OR_FOLLOWER|LeaderNotAvailable"
     severity: error
     signature: kafka.not_leader
+    solution: 리더가 바뀌는 중입니다. 잠깐이면 정상이지만 계속되면 컨트롤러 로그와 브로커 재기동 이력을 봅니다.
     min_count: 1
   - pattern: "No space left on device|Disk error"
     severity: error
     signature: kafka.disk
+    solution: 로그 디렉터리가 가득 찼습니다. retention.ms·retention.bytes 를 줄이거나 디스크를 늘립니다. 가득 찬 채로 두면 브로커가 멈춥니다.
     min_count: 1
   - pattern: "ISR shrink|offline replica"
     severity: warn
     signature: kafka.isr
+    solution: ISR 이 줄었습니다. 해당 브로커의 부하와 GC 정지 시간을 보고, 반복되면 파티션을 재배치합니다.
     min_count: 1

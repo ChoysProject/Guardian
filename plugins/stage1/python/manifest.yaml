@@ -12,16 +12,20 @@ rules:
   - pattern: "Traceback \\(most recent call last\\)"
     severity: error
     signature: python.traceback
+    solution: 트레이스백 마지막 줄의 예외와 파일·라인을 봅니다. 같은 트레이스백이 반복되면 호출부에서 입력을 막거나 예외를 처리합니다.
     min_count: 1
   - pattern: "(ModuleNotFoundError|ImportError|FileNotFoundError):"
     severity: error
     signature: python.missing
+    solution: 모듈이나 파일을 못 찾습니다. 가상환경이 맞는지, requirements 가 설치됐는지, 경로가 배포 환경 기준인지 확인합니다.
     min_count: 1
   - pattern: "(KeyError|ValueError|TypeError|AttributeError|IndexError):"
     severity: error
     signature: python.value
+    solution: 들어온 값이 예상과 다릅니다. 해당 라인에서 실제 값을 찍어 보고, 외부 입력이면 검증을 앞단에 둡니다.
     min_count: 1
   - pattern: "(TimeoutError|PermissionError|RuntimeError|OSError):"
     severity: error
     signature: python.runtime
+    solution: 실행 환경 문제입니다. Timeout 은 상대 서비스를, Permission 은 파일 권한을, OSError 는 디스크와 소켓을 먼저 봅니다.
     min_count: 1

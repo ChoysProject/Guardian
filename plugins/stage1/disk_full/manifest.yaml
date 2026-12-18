@@ -11,8 +11,10 @@ rules:
   - pattern: "No space left on device"
     severity: error
     signature: disk.full
+    solution: df -h 로 가득 찬 마운트를 찾고, 오래된 로그·임시 파일부터 지웁니다. 로그가 원인이면 logrotate 를 걸어둡니다.
     min_count: 1
   - pattern: "Disk quota exceeded"
     severity: warn
     signature: disk.quota
+    solution: 해당 계정 쿼타가 한계에 닿았습니다. repquota 로 사용량을 확인하고 쿼타를 올리거나 파일을 정리합니다.
     min_count: 1

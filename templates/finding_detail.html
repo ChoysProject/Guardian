@@ -56,6 +56,19 @@
   </div>
 </div>
 <div class="card mb-4">
+  <div class="card-header">조치 가이드</div>
+  <div class="card-body">
+    {% if solution %}
+      <p class="mb-0">{{ solution }}</p>
+    {% else %}
+      <p class="text-muted mb-0">
+        이 징후에는 조치 가이드가 없습니다. 플러그인 manifest 의 해당 룰에
+        <code>solution:</code> 을 적으면 여기에 나옵니다.
+      </p>
+    {% endif %}
+  </div>
+</div>
+<div class="card mb-4">
   <div class="card-header">샘플 로그</div>
   <div class="card-body">
     <pre class="guardian-log">{% for line in samples %}{{ line }}

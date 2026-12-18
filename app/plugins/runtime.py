@@ -273,3 +273,15 @@ def _run_reporter(manifest: PluginManifest, ctx: PluginContext) -> dict[str, Any
     result = render(ctx)
     result.setdefault("plugin", manifest.name)
     return result
+
+
+def solution_map() -> dict[str, str]:
+    """signature → 조치 가이드. 룰 manifest 의 solution 을 그대로 쓴다(DB 저장 없음)."""
+    out: dict[str, str] = {}
+    for manifest in load_manifests():
+        for rule in manifest.rules:
+            signature = str(rule.get("signature") or manifest.name)
+            text = str(rule.get("solution") or "").strip()
+            if text:
+                out[signature] = text
+    return out

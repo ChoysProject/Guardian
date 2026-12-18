@@ -12,16 +12,20 @@ rules:
   - pattern: "mysqld got signal|InnoDB: Assertion failure"
     severity: error
     signature: mysql.crash
+    solution: mysqld 가 비정상 종료했습니다. 에러 로그의 스택과 InnoDB 복구 메시지를 확인하고, 반복되면 백업 복구를 준비합니다.
     min_count: 1
   - pattern: "Too many connections"
     severity: error
     signature: mysql.conn_limit
+    solution: 연결이 한계입니다. SHOW PROCESSLIST 로 무엇이 붙어 있는지 보고, 애플리케이션 풀 크기를 줄이거나 max_connections 를 올립니다.
     min_count: 1
   - pattern: "Table .* is marked as crashed|Corrupt"
     severity: error
     signature: mysql.corrupt
+    solution: 테이블이 손상됐습니다. CHECK TABLE 로 범위를 확인하고 REPAIR 또는 백업 복구를 합니다. 그 전에 디스크 상태부터 봅니다.
     min_count: 1
   - pattern: "Aborted connection"
     severity: warn
     signature: mysql.aborted
+    solution: 연결이 비정상으로 끊깁니다. 애플리케이션 타임아웃과 wait_timeout 이 맞는지, 중간 방화벽이 유휴 연결을 끊는지 봅니다.
     min_count: 3

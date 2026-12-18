@@ -12,16 +12,20 @@ rules:
   - pattern: "PANIC:"
     severity: error
     signature: postgres.panic
+    solution: 서버가 치명적 오류로 멈췄습니다. PANIC 직전 메시지와 디스크·메모리 상태를 보고, 데이터 손상이면 백업 복구를 준비합니다.
     min_count: 1
   - pattern: "FATAL:"
     severity: error
     signature: postgres.fatal
+    solution: 세션이 강제 종료됐습니다. 메시지에 사유가 붙어 있으니 인증 실패인지, 연결 한도인지, DB 가 없는지부터 읽습니다.
     min_count: 1
   - pattern: "deadlock detected"
     severity: error
     signature: postgres.deadlock
+    solution: 두 트랜잭션이 서로를 기다렸습니다. 로그에 찍힌 두 쿼리의 잠금 순서를 같게 맞추고, 트랜잭션을 짧게 만듭니다.
     min_count: 1
   - pattern: "too many connections|remaining connection slots"
     severity: warn
     signature: postgres.conn_limit
+    solution: 연결 슬롯이 다 찼습니다. 애플리케이션 풀 크기를 줄이거나 PgBouncer 를 두고, max_connections 는 마지막에 올립니다.
     min_count: 1

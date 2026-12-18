@@ -21,8 +21,11 @@ from sqlalchemy.orm import Session
 from app.auth import require_auth
 from app.config import ROOT, settings, update_runtime_settings
 from app.db import dump_json, get_db, parse_json_list
-from app.models import CollectRun, Finding, Report, Server, init_db
+from app.models import CollectRun, Finding, Monitor, MonitorEvent, Report, Server, init_db
 from app.charts import chart_summary
+from app.health import check_one, run_health_checks
+from app.notify import enabled_channels
+from app import services  # main 에 같은 이름의 라우트(collect_all)가 있어 모듈째 쓴다
 from app.cursors import PAGE_SIZE, migrate_from_db, page_cursors
 from app.pipeline.reports import generate_reports, group_log_report_rows
 from app.overview import build_overview, review_payload, save_overview_review
@@ -50,6 +53,7 @@ from app.plugins.runtime import (
     grouped_catalog_plugins,
     grouped_custom_plugins,
     plugin_usage_names,
+    solution_map,
 )
 from app.pipeline.runner import collect_and_analyze
 from app.metrics import wall_now
@@ -279,6 +283,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         "log_attention": log_attention,
         "log_servers": len(log_servers),
     }
+    monitors = db.query(Monitor).order_by(Monitor.name).all()
+    counts["monitors"] = len(monitors)
+    counts["monitors_down"] = sum(1 for item in monitors if item.status == "down")
     return templates.TemplateResponse(
         request,
         "dashboard.html",
@@ -289,6 +296,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
             runs=runs,
             reports=log_reports[:5],
             counts=counts,
+            monitors=monitors,
             report_groups=report_groups,
             log_report_groups=log_report_groups,
             overview=overview,
@@ -317,6 +325,151 @@ def overview_review(db: Session = Depends(get_db)):
     if saved:
         save_overview_review(review)
     return _redirect_after_ai("/", notice="AI 총평을 붙였습니다." if saved else "")
+
+
+def _expect_is_object(raw: str) -> bool:
+    try:
+        return isinstance(json.loads(raw), dict)
+    except (TypeError, json.JSONDecodeError):
+        return False
+
+
+def _monitors_ctx(request: Request, db: Session, **extra):
+    monitors = db.query(Monitor).order_by(Monitor.name).all()
+    events = (
+        db.query(MonitorEvent)
+        .order_by(MonitorEvent.occurred_at.desc())
+        .limit(30)
+        .all()
+    )
+    payload = {
+        "title": "서비스 생존 감시",
+        "heading": "서비스 생존 감시",
+        "monitors": monitors,
+        "events": events,
+        "monitor_names": {item.id: item.name for item in monitors},
+        "channels": enabled_channels(),
+        "health": settings.health,
+        "down_count": sum(1 for item in monitors if item.status == "down"),
+        "open_add": False,
+    }
+    payload.update(extra)
+    return _ctx(request, **payload)
+
+
+@app.get("/services", response_class=HTMLResponse)
+def services_page(request: Request, db: Session = Depends(get_db)):
+    # 화면을 열 때 바로 물어본다. 저장하지 않으므로 늘 지금 상태다.
+    servers = (
+        db.query(Server)
+        .filter(Server.enabled.is_(True), Server.collector_type == "ssh")
+        .order_by(Server.name)
+        .all()
+    )
+    return templates.TemplateResponse(
+        request,
+        "services.html",
+        {
+            "title": "서비스 목록",
+            "heading": "서비스 목록",
+            "groups": services.collect_all(servers),
+            "has_servers": bool(servers),
+        },
+    )
+
+
+@app.get("/monitors", response_class=HTMLResponse)
+def monitors_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    notice: str = "",
+    error: str = "",
+):
+    return templates.TemplateResponse(
+        request,
+        "monitors.html",
+        _monitors_ctx(request, db, notice=notice, error=error),
+    )
+
+
+@app.post("/monitors", response_class=HTMLResponse)
+def monitor_create(
+    request: Request,
+    name: str = Form(...),
+    url: str = Form(...),
+    expect_json: str = Form(""),
+    note: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    name_s = (name or "").strip()
+    url_s = (url or "").strip()
+    expect_s = (expect_json or "").strip() or "{}"
+    error = ""
+    if not name_s:
+        error = "이름을 넣어주세요."
+    elif not url_s.startswith(("http://", "https://")):
+        error = "주소는 http:// 또는 https:// 로 시작해야 합니다."
+    elif not _expect_is_object(expect_s):
+        error = '기대 JSON 은 객체여야 합니다. 예: {"mongo": true}'
+    elif db.query(Monitor).filter(Monitor.name == name_s).first():
+        error = "같은 이름이 이미 있습니다."
+    if error:
+        return templates.TemplateResponse(
+            request,
+            "monitors.html",
+            _monitors_ctx(request, db, error=error, open_add=True),
+            status_code=400,
+        )
+    db.add(Monitor(name=name_s, url=url_s, expect_json=expect_s, note=(note or "").strip()))
+    db.commit()
+    return RedirectResponse(f"/monitors?notice={quote('감시 대상을 추가했습니다.')}", status_code=303)
+
+
+@app.post("/monitors/{monitor_id}/delete")
+def monitor_delete(monitor_id: int, db: Session = Depends(get_db)):
+    item = db.get(Monitor, monitor_id)
+    if item:
+        db.query(MonitorEvent).filter(MonitorEvent.monitor_id == monitor_id).delete()
+        db.delete(item)
+        db.commit()
+    return RedirectResponse("/monitors", status_code=303)
+
+
+@app.post("/monitors/{monitor_id}/toggle")
+def monitor_toggle(monitor_id: int, db: Session = Depends(get_db)):
+    item = db.get(Monitor, monitor_id)
+    if not item:
+        return RedirectResponse("/monitors", status_code=303)
+    item.enabled = not item.enabled
+    # 끈 동안 쌓인 실패가 다시 켤 때 바로 DOWN 으로 터지지 않게 되돌린다.
+    if not item.enabled:
+        item.fail_streak = 0
+    db.commit()
+    label = "켰습니다" if item.enabled else "껐습니다"
+    return RedirectResponse(f"/monitors?notice={quote(item.name + ' 감시를 ' + label)}", status_code=303)
+
+
+@app.post("/monitors/{monitor_id}/check")
+def monitor_check(monitor_id: int, db: Session = Depends(get_db)):
+    item = db.get(Monitor, monitor_id)
+    if not item:
+        raise HTTPException(404)
+    status = check_one(db, item)
+    detail = item.last_error or "정상"
+    return RedirectResponse(
+        f"/monitors?notice={quote(item.name + ': ' + status + ' / ' + detail)}",
+        status_code=303,
+    )
+
+
+@app.post("/monitors/check-all")
+def monitors_check_all(db: Session = Depends(get_db)):
+    result = run_health_checks(db)
+    if result.get("skipped"):
+        message = "설정에서 health.enabled 가 꺼져 있습니다."
+    else:
+        message = f"{result['checked']}건 확인, 장애 {result['down']}건"
+    return RedirectResponse(f"/monitors?notice={quote(message)}", status_code=303)
 
 
 @app.get("/servers")
@@ -1373,6 +1526,7 @@ def finding_detail(finding_id: int, request: Request, db: Session = Depends(get_
             server=server,
             samples=parse_json_list(item.sample_lines),
             is_read=bool(item.read_at),
+            solution=solution_map().get(item.signature, ""),
         ),
     )
 
