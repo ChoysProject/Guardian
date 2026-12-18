@@ -25,6 +25,7 @@ from app.models import CollectRun, Finding, Monitor, MonitorEvent, Report, Serve
 from app.charts import chart_summary
 from app.health import check_one, run_health_checks
 from app.notify import enabled_channels
+from app import services  # main 에 같은 이름의 라우트(collect_all)가 있어 모듈째 쓴다
 from app.cursors import PAGE_SIZE, migrate_from_db, page_cursors
 from app.pipeline.reports import generate_reports, group_log_report_rows
 from app.overview import build_overview, review_payload, save_overview_review
@@ -354,6 +355,27 @@ def _monitors_ctx(request: Request, db: Session, **extra):
     }
     payload.update(extra)
     return _ctx(request, **payload)
+
+
+@app.get("/services", response_class=HTMLResponse)
+def services_page(request: Request, db: Session = Depends(get_db)):
+    # 화면을 열 때 바로 물어본다. 저장하지 않으므로 늘 지금 상태다.
+    servers = (
+        db.query(Server)
+        .filter(Server.enabled.is_(True), Server.collector_type == "ssh")
+        .order_by(Server.name)
+        .all()
+    )
+    return templates.TemplateResponse(
+        request,
+        "services.html",
+        {
+            "title": "서비스 목록",
+            "heading": "서비스 목록",
+            "groups": services.collect_all(servers),
+            "has_servers": bool(servers),
+        },
+    )
 
 
 @app.get("/monitors", response_class=HTMLResponse)
