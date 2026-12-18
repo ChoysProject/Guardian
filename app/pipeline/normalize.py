@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Iterable
+
+# pino·bunyan 이 쓰는 숫자 레벨. 10 trace / 20 debug / 30 info / 40 warn / 50 error / 60 fatal.
+JSON_LEVELS = {10: "debug", 20: "debug", 30: "info", 40: "warn", 50: "error", 60: "error"}
 
 LEVEL_ALIASES = {
     "ERR": "error",
@@ -93,10 +97,76 @@ def _parse_syslog_ts(ts: str, now: datetime | None = None) -> datetime | None:
     return parsed
 
 
+def _parse_epoch(value: float) -> datetime | None:
+    # pino 는 밀리초로 찍는다. 1e11 보다 크면 초가 아니라 밀리초다(초라면 서기 5138년).
+    seconds = value / 1000 if value > 1e11 else value
+    try:
+        return datetime.fromtimestamp(seconds, timezone.utc).replace(tzinfo=None)
+    except (ValueError, OSError, OverflowError):
+        return None
+
+
+def _parse_json_line(raw: str, default_host: str) -> NormalizedEvent | None:
+    """pino·bunyan 처럼 한 줄이 통째로 JSON 인 로그. 숫자 레벨을 못 읽으면 전부 info 로 떨어진다."""
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(doc, dict):
+        return None
+    message = str(doc.get("msg") or doc.get("message") or "").strip()
+
+    # 던져진 예외는 msg 가 뭉뚱그려져 있고 원인은 err.message 에 있다.
+    err = doc.get("err")
+    if isinstance(err, dict):
+        detail = str(err.get("message") or "").strip()
+        if detail and detail not in message:
+            message = f"{message}: {detail}" if message else detail
+    # msg 없이 레벨만 찍는 줄(logger.error({err}))이 있다. 본문이 없다고 버리면 레벨까지 잃는다.
+    if not message:
+        message = raw
+
+    value = doc.get("level")
+    level = None
+    if isinstance(value, bool):
+        level = None
+    elif isinstance(value, (int, float)):
+        level = JSON_LEVELS.get(int(value) // 10 * 10)
+    elif value:
+        level = canonicalize_level(str(value))
+    if not level:
+        found = LEVEL_RE.search(raw)
+        level = canonicalize_level(found.group(1)) if found else "info"
+
+    stamp = doc.get("time", doc.get("timestamp", doc.get("@timestamp")))
+    occurred_at = None
+    if isinstance(stamp, bool):
+        occurred_at = None
+    elif isinstance(stamp, (int, float)):
+        occurred_at = _parse_epoch(stamp)
+    elif isinstance(stamp, str):
+        occurred_at = _parse_iso(stamp)
+
+    return NormalizedEvent(
+        raw=raw,
+        message=message,
+        level=level or "info",
+        host=str(doc.get("hostname") or default_host),
+        process_name=str(doc.get("name") or ""),
+        occurred_at=occurred_at,
+        signature=make_signature(message),
+    )
+
+
 def parse_line(line: str, default_host: str = "") -> NormalizedEvent | None:
     raw = line.rstrip("\r\n")
     if not raw.strip():
         return None
+
+    if raw.lstrip().startswith("{"):
+        event = _parse_json_line(raw.strip(), default_host)
+        if event:
+            return event
 
     host = default_host
     process_name = ""
