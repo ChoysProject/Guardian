@@ -85,17 +85,19 @@
     return;
   }
   var health = payload.health || {};
+  var dark = document.documentElement.getAttribute("data-theme") === "dark";
+  var waitColor = dark ? "rgba(255, 255, 255, 0.22)" : "#d0d5dd";
   var raw = [
-    { label: "위험", value: health.danger || 0, color: "#e81500" },
-    { label: "주의", value: health.warn || 0, color: "#f4a100" },
-    { label: "여유", value: health.ok || 0, color: "#00ac69" },
-    { label: "대기", value: health.waiting || 0, color: "#d0d5dd" },
+    { label: "위험", value: health.danger || 0, color: dark ? "#f87171" : "#e81500" },
+    { label: "주의", value: health.warn || 0, color: dark ? "#fbbf24" : "#f4a100" },
+    { label: "여유", value: health.ok || 0, color: dark ? "#34d399" : "#00ac69" },
+    { label: "대기", value: health.waiting || 0, color: waitColor },
   ];
   var slices = raw.filter(function (item) {
     return item.value > 0;
   });
   if (!slices.length) {
-    slices = [{ label: "대기", value: 1, color: "#d0d5dd" }];
+    slices = [{ label: "대기", value: 1, color: waitColor }];
   }
   new Chart(canvas.getContext("2d"), {
     type: "doughnut",

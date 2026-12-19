@@ -159,3 +159,24 @@ def test_plugin_usage_names_only_assigned():
     res = Server(name="ssh-01", collect_logs=False, collect_resources=True, plugins="[]")
     assert plugin_usage_names([res]) == {"resource_basic"}
 
+
+
+def test_push_failures_fires_but_ignores_counter_lines():
+    sends = parse_text(
+        "[push] FCM batch 실패 40/40 team=TEAM-AAA111 messaging/registration-token-not-registered NotRegistered\n"
+        "[push] FCM batch 실패 4/4 team=TEAM-BBB222 messaging/registration-token-not-registered NotRegistered\n"
+        "[push] FCM batch 실패 2/2 team=TEAM-CCC333 messaging/registration-token-not-registered NotRegistered\n",
+        default_host="PLANDO",
+    )
+    found = run_stage1("PLANDO", "127.0.0.1", sends)
+    hit = [item for item in found if item["signature"] == "push.send_failed"]
+    assert hit and hit[0]["count"] == 3
+    assert hit[0]["severity"] == "warn"
+
+    # "실패" 는 집계 줄의 항목 이름으로도 쓰인다. 낱말만 보면 아래가 전부 올라온다.
+    counters = parse_text(
+        "부동산 갱신: 본 집 12 · 바꾼 값 3 · 그대로 9 · 못 잡음 0 · 실패 0 · 알림 2\n" * 3,
+        default_host="MOA",
+    )
+    quiet = run_stage1("MOA", "127.0.0.1", counters)
+    assert not any(item["signature"] == "push.send_failed" for item in quiet)

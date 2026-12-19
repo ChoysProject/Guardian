@@ -1,0 +1,17 @@
+name: push_failures
+stage: 1
+version: "1.0"
+type: rules
+enabled: true
+system: app
+system_label: 애플리케이션
+label: 푸시 발송 실패
+description: FCM·APNs 푸시 발송 실패와 만료된 기기 토큰을 찾습니다.
+targets: ["*"]
+rules:
+  # "실패" 라는 낱말만 보면 "실패 0건" 같은 정상 집계 줄까지 걸린다. 발송 맥락과 붙여서만 본다.
+  - pattern: "FCM batch 실패|푸시 발송 실패|registration-token-not-registered|invalid-registration-token"
+    severity: warn
+    signature: push.send_failed
+    solution: 앱을 지운 기기의 토큰으로 계속 보내고 있을 때 가장 많이 납니다. 발송 응답에서 실패한 토큰을 받아 저장소(push_tokens)에서 지우면 멈춥니다. 토큰 문제가 아니면 FCM 자격증명과 프로젝트 설정을 확인합니다.
+    min_count: 3

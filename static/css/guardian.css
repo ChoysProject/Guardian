@@ -1278,15 +1278,11 @@ a.overview-focus:hover {
   width: 5.5rem;
 }
 .finding-table-full th:nth-child(2),
-.finding-table-full td:nth-child(2),
-.finding-table-dash th:nth-child(2),
-.finding-table-dash td:nth-child(2) {
+.finding-table-full td:nth-child(2) {
   width: 7.5rem;
 }
 .finding-table-full th:nth-child(3),
 .finding-table-full td:nth-child(3),
-.finding-table-dash th:nth-child(3),
-.finding-table-dash td:nth-child(3),
 .finding-table-mini th:nth-child(2),
 .finding-table-mini td:nth-child(2) {
   width: 16%;
@@ -1297,8 +1293,6 @@ a.overview-focus:hover {
 }
 .finding-table-full th:nth-child(6),
 .finding-table-full td:nth-child(6),
-.finding-table-dash th:nth-child(5),
-.finding-table-dash td:nth-child(5),
 .finding-table-mini th:nth-child(4),
 .finding-table-mini td:nth-child(4) {
   width: 9rem;
@@ -1311,8 +1305,6 @@ a.overview-focus:hover {
 .finding-table-full td:nth-child(8) {
   width: 7rem;
 }
-.finding-table-dash th:nth-child(4),
-.finding-table-dash td:nth-child(4),
 .finding-table-mini th:nth-child(3),
 .finding-table-mini td:nth-child(3) {
   width: 5rem;

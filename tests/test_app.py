@@ -13,7 +13,7 @@ def test_health_and_dashboard_and_pipeline():
 
         home = client.get("/")
         assert home.status_code == 200
-        assert "GoodMorningCheck" in home.text
+        assert "Guardian" in home.text
         assert "guardian-brand" in home.text
         assert "감시 현황" in home.text
         assert "전체 현황" in home.text
@@ -43,7 +43,7 @@ def test_health_and_dashboard_and_pipeline():
         assert ">로그분석<" in home.text or "<span>로그분석</span>" in home.text
         assert 'id="chartRealtimeTrend"' in home.text
         assert 'id="trend-empty"' in home.text
-        assert "guardian-charts.js?v=trend-info-1" in home.text
+        assert "guardian-charts.js?v=theme-2" in home.text
         assert 'data-kind="log"' in home.text
         assert "아직 로그분석이 없습니다. 수집 뒤에 보고서 화면에서 만드세요." not in home.text
         assert "리소스 및 성능 플러그인" not in home.text
@@ -66,8 +66,8 @@ def test_health_and_dashboard_and_pipeline():
         reviewed = client.post("/overview/review", follow_redirects=True)
         assert reviewed.status_code == 200
         assert "전체 현황" in reviewed.text
-        assert "finding-table-dash" in home_after.text
-        assert "finding-signature" in home_after.text
+        assert 'class="feed"' in home_after.text
+        assert 'href="/findings/' in home_after.text
 
         findings = client.get("/api/findings")
         assert findings.status_code == 200
