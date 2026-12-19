@@ -56,7 +56,7 @@ def test_default_log_report_title_is_goodmorningcheck():
         findings=[],
     )
     result = render_standard_report(ctx)
-    assert "GoodMorningCheck 로그 분석 보고서" in result["title"]
+    assert "Guardian 로그 분석 보고서" in result["title"]
 
 
 def test_log_report_includes_ai_review():

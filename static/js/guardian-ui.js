@@ -257,6 +257,34 @@
     true
   );
 
+  var themeToggle = document.getElementById("themeToggle");
+  if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+      var root = document.documentElement;
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      function apply() {
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("guardian-theme", next); } catch (e) {}
+      }
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!document.startViewTransition || reduce) {
+        apply();
+        return;
+      }
+      // 누른 버튼에서 원이 번져 나가며 새 테마가 덮는다. 못 그리는 브라우저는 위에서 바로 바뀐다.
+      var box = themeToggle.getBoundingClientRect();
+      var x = box.left + box.width / 2;
+      var y = box.top + box.height / 2;
+      var radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.startViewTransition(apply).ready.then(function () {
+        root.animate(
+          { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius + "px at " + x + "px " + y + "px)"] },
+          { duration: 520, easing: "cubic-bezier(.2,.7,.2,1)", pseudoElement: "::view-transition-new(root)" }
+        );
+      });
+    });
+  }
+
   window.GuardianUI = {
     toast: toast,
     confirm: confirm,

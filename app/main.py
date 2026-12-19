@@ -277,6 +277,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         "resource_servers": len(resource_servers),
         "findings": db.query(Finding).count(),
         "errors": db.query(Finding).filter(Finding.severity == "error").count(),
+        "warns": db.query(Finding).filter(Finding.severity == "warn").count(),
         "reports": len(log_reports),
         "resource_reports": len(resource_reports),
         "resource_attention": resource_attention,

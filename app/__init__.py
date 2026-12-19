@@ -1,4 +1,4 @@
-"""GoodMorningCheck application package."""
+"""Guardian application package."""
 
 from pathlib import Path
 import sys

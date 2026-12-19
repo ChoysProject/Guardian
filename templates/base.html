@@ -6,6 +6,15 @@
   <title>{{ app_name }} · {{ title | default("현황") }}</title>
   <link href="/static/vendor/sb-admin-pro/css/styles.css" rel="stylesheet">
   <link href="/static/css/guardian.css?v=header-actions-3" rel="stylesheet">
+  <link href="/static/css/guardian-theme.css?v=glass-6" rel="stylesheet">
+  <script>
+    // 첫 화면을 그리기 전에 테마를 정해야 흰 화면이 번쩍이지 않는다. 고른 적 없으면 다크.
+    (function () {
+      var theme = "dark";
+      try { theme = localStorage.getItem("guardian-theme") || theme; } catch (e) {}
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <link rel="icon" type="image/png" href="/static/vendor/sb-admin-pro/assets/img/favicon.png">
   <script src="/static/vendor/feather.min.js"></script>
 </head>
@@ -14,10 +23,16 @@
     <button class="btn btn-icon btn-transparent-dark order-1 order-lg-0 me-2 ms-lg-2 me-lg-0" id="sidebarToggle" type="button">
       <i data-feather="menu"></i>
     </button>
-    <a class="navbar-brand pe-3 ps-4 ps-lg-2 guardian-brand" href="/">{{ app_name }}</a>
+    <a class="navbar-brand pe-3 ps-4 ps-lg-2 guardian-brand" href="/"><i class="guardian-mark" data-feather="shield"></i>{{ app_name }}</a>
     <ul class="navbar-nav align-items-center ms-auto">
       <li class="nav-item me-2">
         <span class="badge {{ 'bg-success-soft text-success' if openai_enabled else 'bg-light text-muted' }}">OpenAI {% if openai_enabled %}ON{% else %}OFF{% endif %}</span>
+      </li>
+      <li class="nav-item me-2">
+        <button class="btn btn-icon btn-transparent-dark theme-toggle" id="themeToggle" type="button" aria-label="다크/라이트 화면 바꾸기" title="다크/라이트 화면 바꾸기">
+          <span class="theme-icon-dark"><i data-feather="moon"></i></span>
+          <span class="theme-icon-light"><i data-feather="sun"></i></span>
+        </button>
       </li>
       <li class="nav-item me-3">
         <span class="badge {{ 'bg-primary-soft text-primary' if auth_enabled else 'bg-light text-muted' }}">Auth {% if auth_enabled %}ON{% else %}OFF{% endif %}</span>
@@ -154,7 +169,8 @@
   <script src="/static/vendor/bootstrap.bundle.min.js"></script>
   <script src="/static/vendor/sb-admin-pro/js/scripts.js"></script>
   <script src="/static/js/guardian-scroll.js"></script>
-  <script src="/static/js/guardian-ui.js?v=ui-toast-copy-1"></script>
+  <script src="/static/js/guardian-ui.js?v=theme-2"></script>
+  <script src="/static/js/guardian-motion.js?v=4"></script>
   <script src="/static/js/guardian-report-fidget.js?v=collect-all-2"></script>
   {% block scripts %}{% endblock %}
 </body>

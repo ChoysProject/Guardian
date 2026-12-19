@@ -13,6 +13,13 @@
           </h1>
           <div class="page-header-subtitle">등록한 서버를 한 판으로 본 로그 징후와 리소스 상태</div>
         </div>
+        <div class="col-auto mt-4">
+          {% set last_run = runs[0] if runs else none %}
+          <span class="live-pill {{ 'is-error' if last_run and last_run.error else ('is-live' if last_run else 'is-idle') }}" title="{{ last_run.started_at | ts if last_run else '' }}">
+            <i class="live-dot" aria-hidden="true"></i>
+            {% if not last_run %}아직 수집 전{% elif last_run.error %}수집 오류 · {{ last_run.started_at | ago }}{% else %}LIVE · 마지막 수집 {{ last_run.started_at | ago }}{% endif %}
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -20,6 +27,61 @@
 {% endblock %}
 {% block content_wrap_class %}mt-n10{% endblock %}
 {% block content %}
+{% set health = overview.charts.health %}
+{% set judged = (health.danger or 0) + (health.warn or 0) + (health.ok or 0) + (health.waiting or 0) %}
+{% set monitors_up = counts.monitors - counts.monitors_down %}
+<div class="kpi-strip">
+  <a class="kpi {{ 'danger' if health.danger else '' }}" href="#section-logs">
+    <div class="kpi-head"><span>위험 서버</span><i data-feather="shield"></i></div>
+    <div class="kpi-body">
+      <strong class="kpi-value" data-countup="{{ health.danger or 0 }}">{{ health.danger or 0 }}</strong>
+      <svg class="kpi-ring danger" viewBox="0 0 36 36" aria-hidden="true" style="--p: {{ ((health.danger or 0) * 100 / judged) | round | int if judged else 0 }}">
+        <circle class="kpi-ring-track" cx="18" cy="18" r="15.9"/><circle class="kpi-ring-fill" cx="18" cy="18" r="15.9" pathLength="100"/>
+      </svg>
+    </div>
+    <div class="kpi-foot">주의 {{ health.warn or 0 }} · 여유 {{ health.ok or 0 }} · 전체 {{ judged }}대</div>
+  </a>
+  <a class="kpi {{ 'danger' if counts.errors else '' }}" href="/findings">
+    <div class="kpi-head"><span>ERROR 징후</span><i data-feather="alert-octagon"></i></div>
+    <div class="kpi-body">
+      <strong class="kpi-value" data-countup="{{ counts.errors }}">{{ counts.errors }}</strong>
+      <svg class="kpi-spark danger" data-spark="error" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+    <div class="kpi-foot" title="큰 숫자는 징후 건수, 선은 최근 7일 ERROR 로그 줄 수"><span class="kpi-delta" data-delta="error"></span><span>최근 7일 로그 추이</span></div>
+  </a>
+  <a class="kpi {{ 'warn' if counts.warns else '' }}" href="/findings">
+    <div class="kpi-head"><span>WARN 징후</span><i data-feather="alert-triangle"></i></div>
+    <div class="kpi-body">
+      <strong class="kpi-value" data-countup="{{ counts.warns }}">{{ counts.warns }}</strong>
+      <svg class="kpi-spark warn" data-spark="warn" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+    <div class="kpi-foot" title="큰 숫자는 징후 건수, 선은 최근 7일 WARN 로그 줄 수"><span class="kpi-delta" data-delta="warn"></span><span>최근 7일 로그 추이</span></div>
+  </a>
+  <a class="kpi {{ 'danger' if counts.monitors_down else '' }}" href="/monitors">
+    <div class="kpi-head"><span>서비스 생존</span><i data-feather="heart"></i></div>
+    <div class="kpi-body">
+      {% if counts.monitors %}
+      <strong class="kpi-value"><span data-countup="{{ monitors_up }}">{{ monitors_up }}</span><small>/{{ counts.monitors }}</small></strong>
+      <svg class="kpi-ring {{ 'danger' if counts.monitors_down else 'ok' }}" viewBox="0 0 36 36" aria-hidden="true" style="--p: {{ (monitors_up * 100 / counts.monitors) | round | int }}">
+        <circle class="kpi-ring-track" cx="18" cy="18" r="15.9"/><circle class="kpi-ring-fill" cx="18" cy="18" r="15.9" pathLength="100"/>
+      </svg>
+      {% else %}
+      <strong class="kpi-value is-empty">—</strong>
+      {% endif %}
+    </div>
+    <div class="kpi-foot">{% if not counts.monitors %}감시 대상 없음 · 추가하기{% elif counts.monitors_down %}장애 {{ counts.monitors_down }}건{% else %}모두 정상{% endif %}</div>
+  </a>
+  <a class="kpi {{ 'warn' if counts.resource_attention else '' }}" href="/servers/resources">
+    <div class="kpi-head"><span>리소스 서버</span><i data-feather="server"></i></div>
+    <div class="kpi-body">
+      <strong class="kpi-value" data-countup="{{ counts.resource_servers }}">{{ counts.resource_servers }}</strong>
+      <div class="kpi-bar" aria-hidden="true">
+        {% for seg in overview.charts.resource.segs %}<span class="overview-seg {{ seg.key }}" style="width: {{ seg.pct }}%"></span>{% else %}<span class="overview-seg waiting" style="width: 100%"></span>{% endfor %}
+      </div>
+    </div>
+    <div class="kpi-foot">주의 {{ counts.resource_attention }}대 · 보고서 {{ counts.resource_reports }}건</div>
+  </a>
+</div>
 {% if monitors %}
 <div class="card mb-4">
   <div class="card-header d-flex align-items-center justify-content-between gap-2">
@@ -160,77 +222,6 @@
     <script type="application/json" id="overviewServerNames">{{ overview.server_names_json | default('[]') | safe }}</script>
   </div>
 </div>
-<div class="row">
-  <div class="col-lg-6 col-xl-3 mb-4">
-    <div class="card bg-primary text-white h-100">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-          <div class="me-3">
-            <div class="text-white-75 small">리소스 서버</div>
-            <div class="text-lg fw-bold">{{ counts.resource_servers }}</div>
-          </div>
-          <i class="feather-xl text-white-50" data-feather="server"></i>
-        </div>
-      </div>
-      <div class="card-footer d-flex align-items-center justify-content-between small">
-        <a class="text-white stretched-link" href="/servers/resources">리소스 및 성능 수집 대상 서버</a>
-        <div class="text-white"><i data-feather="arrow-right"></i></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-6 col-xl-3 mb-4">
-    <div class="card bg-danger text-white h-100">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-          <div class="me-3">
-            <div class="text-white-75 small">ERROR</div>
-            <div class="text-lg fw-bold">{{ counts.errors }}</div>
-          </div>
-          <i class="feather-xl text-white-50" data-feather="alert-octagon"></i>
-        </div>
-      </div>
-      <div class="card-footer d-flex align-items-center justify-content-between small">
-        <a class="text-white stretched-link" href="/findings">징후 보기</a>
-        <div class="text-white"><i data-feather="arrow-right"></i></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-6 col-xl-3 mb-4">
-    <div class="card bg-warning text-white h-100">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-          <div class="me-3">
-            <div class="text-white-75 small">Finding</div>
-            <div class="text-lg fw-bold">{{ counts.findings }}</div>
-          </div>
-          <i class="feather-xl text-white-50" data-feather="alert-triangle"></i>
-        </div>
-      </div>
-      <div class="card-footer d-flex align-items-center justify-content-between small">
-        <a class="text-white stretched-link" href="/findings">목록</a>
-        <div class="text-white"><i data-feather="arrow-right"></i></div>
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-6 col-xl-3 mb-4">
-    <div class="card bg-success text-white h-100">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-          <div class="me-3">
-            <div class="text-white-75 small">리소스 보고서</div>
-            <div class="text-lg fw-bold">{{ counts.resource_reports }}</div>
-          </div>
-          <i class="feather-xl text-white-50" data-feather="file-text"></i>
-        </div>
-      </div>
-      <div class="card-footer d-flex align-items-center justify-content-between small">
-        <a class="text-white stretched-link" href="/reports/resources">리소스 및 성능 보고서</a>
-        <div class="text-white"><i data-feather="arrow-right"></i></div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="card mb-4" id="section-resources">
   <div class="card-header d-flex align-items-center justify-content-between">
     <span>리소스 및 성능</span>
@@ -315,17 +306,40 @@
     </div>
   </div>
   <div class="col-xl-4 mb-4">
-    <div class="card h-100">
-      <div class="card-header">심각도 비율</div>
-      <div class="card-body">
-        <div class="chart-pie"><canvas id="chartSeverity" width="100%" height="50"></canvas></div>
+    <div class="card h-100 feed-card">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span>최근 활동</span>
+        <a class="small" href="/findings">전체 보기</a>
+      </div>
+      <div class="card-body p-0">
+        {% if findings %}
+        <ul class="feed">
+          {% for item in findings[:7] %}
+          <li>
+            <a class="feed-item {{ item.severity }}" href="/findings/{{ item.id }}">
+              <i class="feed-dot" aria-hidden="true"></i>
+              <span class="feed-main">
+                <code title="{{ item.signature }}">{{ item.signature | shorten(38) }}</code>
+                <span class="feed-sub">{{ item.host }} · {{ item.severity | upper }}</span>
+              </span>
+              <span class="feed-side">
+                <strong>×{{ item.count }}</strong>
+                <span>{{ item.updated_at | ago }}</span>
+              </span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="p-4 text-muted">아직 징후가 없습니다. 수집이 돌면 여기에 쌓입니다.</div>
+        {% endif %}
       </div>
     </div>
   </div>
 </div>
 
 <div class="row">
-  <div class="col-xl-6 mb-4">
+  <div class="col-xl-5 mb-4">
     <div class="card h-100">
       <div class="card-header">서버별 징후</div>
       <div class="card-body">
@@ -333,7 +347,15 @@
       </div>
     </div>
   </div>
-  <div class="col-xl-6 mb-4">
+  <div class="col-xl-3 mb-4">
+    <div class="card h-100">
+      <div class="card-header">심각도 비율</div>
+      <div class="card-body">
+        <div class="chart-pie"><canvas id="chartSeverity" width="100%" height="50"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4 mb-4">
     <div class="card h-100">
       <div class="card-header">서버 상태</div>
       <div class="card-body p-0">
@@ -368,40 +390,6 @@
   </div>
 </div>
 
-<div class="card mb-4">
-  <div class="card-header">최근 징후</div>
-  <div class="card-body p-0">
-    {% if findings %}
-    <div class="table-responsive scroll-panel">
-      <table class="table table-hover mb-0 align-middle finding-table finding-table-dash">
-        <thead>
-          <tr><th>심각도</th><th>서버</th><th>시그니처</th><th>건수</th><th>플러그인</th></tr>
-        </thead>
-        <tbody>
-        {% for item in findings %}
-          <tr>
-            <td class="text-nowrap">
-              {% if item.severity == 'error' %}<span class="badge bg-danger">ERROR</span>
-              {% elif item.severity == 'warn' %}<span class="badge bg-warning text-dark">WARN</span>
-              {% else %}<span class="badge bg-secondary">{{ item.severity | upper }}</span>{% endif %}
-            </td>
-            <td class="small text-truncate" title="{{ item.host }}">{{ item.host }}</td>
-            <td class="finding-signature" title="{{ item.signature }}">
-              <a href="/findings/{{ item.id }}"><code>{{ item.signature | shorten(36) }}</code></a>
-            </td>
-            <td>{{ item.count }}</td>
-            <td class="small text-muted finding-plugin" title="{{ item.plugin }}">{{ item.plugin }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <div class="p-4 text-muted">아직 Finding이 없습니다. 수집을 실행하세요.</div>
-    {% endif %}
-  </div>
-</div>
-
 {% if runs %}
 <div class="card mb-4">
   <div class="card-header">최근 수집</div>
@@ -416,7 +404,8 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/vendor/Chart.min.js"></script>
-<script src="/static/js/guardian-overview.js?v=overview-flash-2"></script>
-<script src="/static/js/guardian-charts.js?v=trend-info-1"></script>
+<script src="/static/js/guardian-overview.js?v=theme-1"></script>
+<script src="/static/js/guardian-charts.js?v=theme-2"></script>
+<script src="/static/js/guardian-kpi.js?v=2"></script>
 <script src="/static/js/guardian-resource-reports.js?v=report-export-1"></script>
 {% endblock %}

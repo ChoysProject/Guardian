@@ -3,7 +3,8 @@
     return;
   }
   Chart.defaults.global.defaultFontFamily = "Metropolis";
-  Chart.defaults.global.defaultFontColor = "#69707a";
+  var themeAccent = getComputedStyle(document.documentElement).getPropertyValue("--g-accent").trim();
+  Chart.defaults.global.defaultFontColor = document.documentElement.getAttribute("data-theme") === "dark" ? "#8c94a8" : "#69707a";
 
   var STORAGE_KEY = "guardian.trend.prefs.v2";
   var DEFAULT_PREFS = { error: true, warn: true, info: true, debug: false, granularity: "hour" };
@@ -273,8 +274,8 @@
             datasets: [
               {
                 label: "징후 건수",
-                backgroundColor: "#0061f2",
-                hoverBackgroundColor: "#0052cc",
+                backgroundColor: themeAccent || "#0061f2",
+                hoverBackgroundColor: themeAccent || "#0052cc",
                 data: data.servers.values,
               },
             ],
